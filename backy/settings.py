@@ -16,7 +16,12 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-p0-#d1k@30dipl
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = ['*']  # Adjust this for production
+ALLOWED_HOSTS = [
+    "prime-back.onrender.com",
+    ".onrender.com",
+    "127.0.0.1",
+    "localhost",
+]
 
 
 
@@ -54,9 +59,9 @@ MIDDLEWARE = [
 
 
 CORS_ALLOWED_ORIGINS = [
+    "https://prime-frnt.vercel.app",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://prime-frnt.vercel.app"
 ]
 
 

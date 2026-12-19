@@ -115,7 +115,7 @@ class Deposit(models.Model):
 
 
 class SystemSetting(models.Model):
-    platform_name = models.CharField(max_length=100, default='GROVE ASSETS LTD')
+    platform_name = models.CharField(max_length=100, default='GROwTH ASSETS LTD')
 
     def save(self, *args, **kwargs):
         # Force the ID to always be 1 (Singleton pattern)
@@ -124,7 +124,7 @@ class SystemSetting(models.Model):
 
     @classmethod
     def load(cls):
-        obj, _ = cls.objects.get_or_create(pk=1, defaults={'platform_name': 'GROVE ASSETS LTD'})
+        obj, _ = cls.objects.get_or_create(pk=1, defaults={'platform_name': 'GROwTH ASSETS LTD'})
         return obj
 
     def __str__(self):

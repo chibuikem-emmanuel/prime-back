@@ -87,10 +87,10 @@ class RegisterView(generics.CreateAPIView):
 
         send_user_email(
             to_email=new_user.email,
-            subject="Welcome to Grove Assets - Account Created",
+            subject="Welcome to Growth Assets - Account Created",
             message=(
                 f"Hi {new_user.username},\n\n"
-                f"Welcome to Grove Assets! Your account has been created successfully.\n"
+                f"Welcome to Growth Assets! Your account has been created successfully.\n"
                 f"You can now sign in to your dashboard to view investment plans, make deposits, and track your account.\n\n"
                 f"If you did not create this account, please contact support immediately."
             ),
