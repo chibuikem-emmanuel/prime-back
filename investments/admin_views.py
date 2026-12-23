@@ -371,7 +371,7 @@ class AdminProcessWithdrawalView(generics.GenericAPIView):
         try:
             with transaction.atomic():
                 withdrawal = (
-                    WithdrawalRequest.objects.select_for_update()
+                    WithdrawalRequest.objects.select_for_update(of=("self",))
                     .select_related("user")
                     .get(pk=pk)
                 )
@@ -398,17 +398,20 @@ class AdminProcessWithdrawalView(generics.GenericAPIView):
                     status="PENDING",
                 ).update(status=withdrawal.status)
 
-            if user and user.email:
-                amt_display = f"{Decimal(str(withdrawal.amount)):,.2f}"
-                send_user_email(
-                    to_email=user.email,
-                    subject=f"Withdrawal {'Confirmed' if action == 'approve' else 'Update'} (#{withdrawal.id})",
-                    message=(
-                        f"Hi {user.username},\n\n"
-                        f"Your withdrawal (#{withdrawal.id}) of ${amt_display} via {withdrawal.method} "
-                        f"is now {withdrawal.status}."
-                    ),
-                )
+            try:
+                if user and user.email:
+                    amt_display = f"{Decimal(str(withdrawal.amount)):,.2f}"
+                    send_user_email(
+                        to_email=user.email,
+                        subject=f"Withdrawal {'Confirmed' if action == 'approve' else 'Update'} (#{withdrawal.id})",
+                        message=(
+                            f"Hi {user.username},\n\n"
+                            f"Your withdrawal (#{withdrawal.id}) of ${amt_display} via {withdrawal.method} "
+                            f"is now {withdrawal.status}."
+                        ),
+                    )
+            except Exception:
+                logger.exception("Withdrawal email failed for withdrawal #%s", withdrawal.id)
             return Response({"success": True, "message": f"Withdrawal successfully {action}d"})
         except WithdrawalRequest.DoesNotExist:
             return Response({"error": "Withdrawal request not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -721,7 +724,7 @@ class AdminDepositsView(generics.GenericAPIView):
         try:
             with transaction.atomic():
                 dep = (
-                    Deposit.objects.select_for_update()
+                    Deposit.objects.select_for_update(of=("self",))
                     .select_related("user", "plan")
                     .get(pk=deposit_id)
                 )
@@ -745,13 +748,15 @@ class AdminDepositsView(generics.GenericAPIView):
                             duration_days=dep.plan.duration_days,
                             status="ACTIVE",
                         )
-                        Transaction.objects.create(
-                            user=dep.user,
-                            transaction_type="INVESTMENT",
-                            amount=dep.amount,
-                            payment_method=dep.gateway,
-                            status="APPROVED",
+                        Transaction.objects.get_or_create(
                             transaction_id=f"INV-{dep.transaction_id or dep.id}",
+                            defaults={
+                                "user": dep.user,
+                                "transaction_type": "INVESTMENT",
+                                "amount": dep.amount,
+                                "payment_method": dep.gateway,
+                                "status": "APPROVED",
+                            },
                         )
                     else:
                         locked_user = User.objects.select_for_update().get(pk=dep.user_id)
@@ -763,13 +768,15 @@ class AdminDepositsView(generics.GenericAPIView):
                             (current + Decimal(str(dep.amount))).quantize(Decimal("0.01")),
                         )
                         holder.save()
-                        Transaction.objects.create(
-                            user=locked_user,
-                            transaction_type="DEPOSIT",
-                            amount=dep.amount,
-                            payment_method=dep.gateway,
-                            status="APPROVED",
+                        Transaction.objects.get_or_create(
                             transaction_id=f"DEP-{dep.transaction_id or dep.id}",
+                            defaults={
+                                "user": locked_user,
+                                "transaction_type": "DEPOSIT",
+                                "amount": dep.amount,
+                                "payment_method": dep.gateway,
+                                "status": "APPROVED",
+                            },
                         )
                 else:
                     dep.status = "REJECTED"
@@ -777,17 +784,27 @@ class AdminDepositsView(generics.GenericAPIView):
                     if dep.transaction_id:
                         Transaction.objects.filter(transaction_id=dep.transaction_id).update(status="REJECTED")
 
-            if dep.user and dep.user.email:
-                amt_display = f"{Decimal(str(dep.amount)):,.2f}"
-                tx_ref = dep.transaction_id or f"DEP-{dep.id}"
-                send_user_email(
-                    to_email=dep.user.email,
-                    subject=f"Deposit {'Confirmed' if action == 'approve' else 'Update'} - {tx_ref}",
-                    message=f"Hi {dep.user.username},\n\nDeposit {tx_ref} (${amt_display}) is now {dep.status}.",
-                )
+            try:
+                if dep.user and dep.user.email:
+                    amt_display = f"{Decimal(str(dep.amount)):,.2f}"
+                    tx_ref = dep.transaction_id or f"DEP-{dep.id}"
+                    send_user_email(
+                        to_email=dep.user.email,
+                        subject=f"Deposit {'Confirmed' if action == 'approve' else 'Update'} - {tx_ref}",
+                        message=f"Hi {dep.user.username},\n\nDeposit {tx_ref} (${amt_display}) is now {dep.status}.",
+                    )
+            except Exception:
+                logger.exception("Deposit email failed for deposit #%s", dep.id)
+
             return Response({"success": True, "message": f"Deposit #{dep.id} {action}d."})
         except Deposit.DoesNotExist:
             return Response({"error": "Deposit record not found."}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as exc:
+            logger.exception("Error processing deposit #%s", deposit_id)
+            return Response(
+                {"error": f"Failed to process deposit: {exc}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 class AdminWithdrawalDetailView(generics.RetrieveAPIView):
