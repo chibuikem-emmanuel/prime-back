@@ -45,6 +45,14 @@ INSTALLED_APPS = [
     'accounts',
 ]
 
+
+import os
+
+# Ensure these pull directly from Render's environment variables
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+ADMIN_ALERT_EMAIL = os.environ.get("ADMIN_ALERT_EMAIL", "growthassets247@gmail.com")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "support@growthassetslimited.com")
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     "whitenoise.middleware.WhiteNoiseMiddleware",
