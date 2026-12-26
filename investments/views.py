@@ -3,7 +3,7 @@ import uuid
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -340,21 +340,19 @@ class RegisterView(generics.CreateAPIView):
             if referred_by_code:
                 clean_ref = str(referred_by_code).strip()
                 referrer = (
-                    User.objects.filter(pk=int(clean_ref)).first()
+                    User.objects.select_for_update().filter(pk=int(clean_ref)).first()
                     if clean_ref.isdigit()
                     else None
                 )
                 if referrer and referrer != new_user and hasattr(new_user, "referred_by"):
                     new_user.referred_by = referrer
                     new_user.save(update_fields=["referred_by"])
-                    referrer.balance = (referrer.balance or Decimal("0.00")) + INSTANT_SIGNUP_BONUS
+                    update_kwargs = {"balance": F("balance") + INSTANT_SIGNUP_BONUS}
                     if hasattr(referrer, "referral_bonus_earned"):
-                        referrer.referral_bonus_earned = (
-                            referrer.referral_bonus_earned or Decimal("0.00")
-                        ) + INSTANT_SIGNUP_BONUS
-                        referrer.save(update_fields=["balance", "referral_bonus_earned"])
-                    else:
-                        referrer.save(update_fields=["balance"])
+                        update_kwargs["referral_bonus_earned"] = (
+                            F("referral_bonus_earned") + INSTANT_SIGNUP_BONUS
+                        )
+                    User.objects.filter(pk=referrer.pk).update(**update_kwargs)
                     Transaction.objects.create(
                         user=referrer,
                         transaction_type="REFERRAL_BONUS",
