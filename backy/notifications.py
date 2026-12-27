@@ -10,7 +10,7 @@ BRAND_NAME = getattr(settings, "PLATFORM_NAME", "Growth Assets Limited")
 DASHBOARD_URL = getattr(
     settings, "DASHBOARD_URL", "https://growthassetslimited.com/dashboard"
 )
-# Optional: set EMAIL_LOGO_URL in settings.py to a hosted PNG/JPG (best for Outlook desktop)
+# Optional: set EMAIL_LOGO_URL in settings.py to a hosted PNG/JPG for exact raster rendering
 LOGO_URL = getattr(settings, "EMAIL_LOGO_URL", "").strip()
 
 
@@ -25,24 +25,49 @@ def _get_sender_email() -> str:
 
 
 def _logo_html() -> str:
-    if LOGO_URL:
+    logo_url = (getattr(settings, "EMAIL_LOGO_URL", "") or LOGO_URL or "").strip()
+    if logo_url:
         return (
-            f'<img src="{escape(LOGO_URL)}" alt="{escape(BRAND_NAME)} logo" '
-            f'width="38" height="38" style="display:block;border-radius:8px;border:0;" />'
+            f'<img src="{escape(logo_url)}" alt="{escape(BRAND_NAME)}" '
+            f'width="42" height="42" '
+            f'style="display:block;width:42px;height:42px;border-radius:10px;'
+            f'border:1px solid rgba(52,211,153,0.35);object-fit:cover;" />'
         )
+
+    # Pure table + inline CSS recreation of the Growth Assets rising bars logo
     return (
-        '<div style="width:38px;height:38px;border-radius:9px;'
-        'background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);'
-        'text-align:center;line-height:38px;">'
-        '<svg viewBox="0 0 36 36" width="24" height="24" fill="none" '
-        'style="vertical-align:middle;" aria-hidden="true">'
-        '<path d="M6 30H30" stroke="#A7F3D0" stroke-width="1.5" stroke-linecap="round"/>'
-        '<rect x="8" y="21" width="4.5" height="8" rx="1" fill="#34D399" fill-opacity=".65"/>'
-        '<rect x="16" y="16" width="4.5" height="13" rx="1" fill="#34D399" fill-opacity=".85"/>'
-        '<rect x="24" y="11" width="4.5" height="18" rx="1" fill="#34D399"/>'
-        '<path d="M7 19L14.5 13.5L20.5 16L29 7M23 7H29V13" '
-        'stroke="#ECFDF5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
-        "</svg></div>"
+        '<table role="presentation" cellspacing="0" cellpadding="0" width="42" height="42" '
+        'style="width:42px;height:42px;background:#0a1f1c;border:1px solid #163d35;'
+        'border-radius:10px;border-collapse:separate;">'
+        "<tr>"
+        '<td align="center" valign="bottom" style="padding:6px 7px 6px 7px;">'
+        '<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin-bottom:2px;">'
+        "<tr>"
+        '<td align="right" style="font-family:Arial,sans-serif;font-size:13px;line-height:11px;'
+        'font-weight:900;color:#d1fae5;padding:0;">&#8599;</td>'
+        "</tr>"
+        "</table>"
+        '<table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">'
+        "<tr>"
+        '<td valign="bottom" style="padding:0 2px 0 0;">'
+        '<div style="width:6px;height:9px;background:#0d7a5f;border-radius:2px 2px 0 0;font-size:0;line-height:0;">&nbsp;</div>'
+        "</td>"
+        '<td valign="bottom" style="padding:0 2px 0 0;">'
+        '<div style="width:6px;height:14px;background:#10b981;border-radius:2px 2px 0 0;font-size:0;line-height:0;">&nbsp;</div>'
+        "</td>"
+        '<td valign="bottom" style="padding:0;">'
+        '<div style="width:6px;height:20px;background:#34d399;border-radius:2px 2px 0 0;font-size:0;line-height:0;">&nbsp;</div>'
+        "</td>"
+        "</tr>"
+        "<tr>"
+        '<td colspan="3" style="padding-top:2px;">'
+        '<div style="width:22px;height:2px;background:#4b7f71;border-radius:2px;font-size:0;line-height:0;">&nbsp;</div>'
+        "</td>"
+        "</tr>"
+        "</table>"
+        "</td>"
+        "</tr>"
+        "</table>"
     )
 
 
@@ -141,7 +166,7 @@ def build_branded_email_html(
               <td style="padding:20px 24px;background:#0f172a;border-bottom:1px solid #1e293b;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                   <tr>
-                    <td style="width:48px;vertical-align:middle;">{_logo_html()}</td>
+                    <td style="width:50px;vertical-align:middle;">{_logo_html()}</td>
                     <td style="vertical-align:middle;padding-left:10px;">
                       <div style="font-size:15px;font-weight:700;color:#ffffff;letter-spacing:0.01em;">{escape(BRAND_NAME)}</div>
                       <div style="font-size:11px;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">{escape(subtitle)}</div>
