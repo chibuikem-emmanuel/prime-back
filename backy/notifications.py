@@ -10,7 +10,7 @@ BRAND_NAME = getattr(settings, "PLATFORM_NAME", "Growth Assets Limited")
 DASHBOARD_URL = getattr(
     settings, "DASHBOARD_URL", "https://growthassetslimited.com/dashboard"
 )
-# Optional: set EMAIL_LOGO_URL in settings.py to a hosted PNG/JPG for exact raster rendering
+# Optional: set EMAIL_LOGO_URL in settings.py to a hosted PNG/JPG (best for Outlook desktop)
 LOGO_URL = getattr(settings, "EMAIL_LOGO_URL", "").strip()
 
 
@@ -28,20 +28,20 @@ def _logo_html() -> str:
     logo_url = (getattr(settings, "EMAIL_LOGO_URL", "") or LOGO_URL or "").strip()
     if logo_url:
         return (
-            f'<img src="{escape(logo_url)}" alt="{escape(BRAND_NAME)}" '
+            f'<img src="{escape(logo_url)}" alt="{escape(BRAND_NAME)} logo" '
             f'width="42" height="42" '
             f'style="display:block;width:42px;height:42px;border-radius:10px;'
             f'border:1px solid rgba(52,211,153,0.35);object-fit:cover;" />'
         )
 
-    # Pure table + inline CSS recreation of the Growth Assets rising bars logo
+    # Pure table + inline CSS mark matching the Growth Assets rising-bars logo
     return (
         '<table role="presentation" cellspacing="0" cellpadding="0" width="42" height="42" '
         'style="width:42px;height:42px;background:#0a1f1c;border:1px solid #163d35;'
         'border-radius:10px;border-collapse:separate;">'
         "<tr>"
-        '<td align="center" valign="bottom" style="padding:6px 7px 6px 7px;">'
-        '<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin-bottom:2px;">'
+        '<td align="center" valign="bottom" style="padding:5px 7px 6px 7px;">'
+        '<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin-bottom:1px;">'
         "<tr>"
         '<td align="right" style="font-family:Arial,sans-serif;font-size:13px;line-height:11px;'
         'font-weight:900;color:#d1fae5;padding:0;">&#8599;</td>'
